@@ -1,0 +1,2 @@
+measure.mjs, canvas/, most of taste-pro.md: https://github.com/ibelick/skills (extract-taste) @ aa3806d, MIT, see LICENSE.
+Idea of the movement part: https://github.com/thenewbinary/taste-pro, MIT. No file taken; motion.mjs is own code (2026-12-29).

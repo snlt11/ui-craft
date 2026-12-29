@@ -1,0 +1,94 @@
+#!/usr/bin/env python3
+# Makes Claude load the ui-craft skill and the UI rule files that fit (bin/ui-rules <topics>) before it edits a frontend / mobile UI file (user rules, 2026-12-23 and 2026-12-28).
+#   PreToolUse  Write|Edit : UI file and ui-craft not loaded yet in this session -> refuse, say which skill to load
+#   PreToolUse  Bash       : the same for a command that writes a UI file (> file, tee, sed -i, perl -i, a script that opens it for writing)
+#   PreToolUse  Bash       : remember which topics were loaded with `ui-rules <topics>`
+#   PostToolUse Skill      : remember that ui-craft was loaded
+# A UI edit that writes a status or badge while the topic "status" is not loaded is refused once per session.
+# After that: a new screen or big redesign without a design chosen by the user is refused (bin/ui-demos, user rule, 2026-12-29). This one is not limited; `ui-demos skip` opens it.
+# The loading rule refuses at most twice per session (or agent), so it can never block the work for good. Any error -> allow.
+# State: ~/.claude/state/ui-skill/<session>[-<agent>].json (removed after 14 days). Text files only, no network.
+import importlib.machinery, importlib.util, json, os, re, sys, time
+
+DIR = os.path.expanduser("~/.claude/state/ui-skill")
+WEB = re.compile(r"\.(tsx|jsx|vue|svelte|css|scss|sass|less|html)$|\.blade\.php$", re.I)
+NATIVE = re.compile(r"(screen|page|widget|view|component|/ui/)[^/]*(/.*)?\.(dart|swift|kt)$|\.storyboard$|\.xib$|/res/layout.*\.xml$", re.I)
+SKIP = re.compile(r"/(node_modules|vendor|dist|build|coverage|reports|\.next)/|\.(test|spec|stories)\.[a-z]+$|_test\.dart$", re.I)
+
+# Commands that write files. Only paths outside /tmp count; reading, building, formatting and copying don't.
+REDIRECT = re.compile(r"""(?:(?<![=\-<>&\d])>>?|\btee(?:\s+-a)?)\s*["']?([^\s"'<>|;&()]+)""")
+INPLACE = re.compile(r"\b(?:sed\s+(?:-[A-Za-z]+\s+)*(?:-[A-Za-z]*i|--in-place)|perl\s+-\w*i)[^\n]*")
+SCRIPT = re.compile(r"""open\([^)\n]*,\s*["'][wa]|\bwrite_text\(|\bwriteFile(?:Sync)?\(""")
+TOPICS = re.compile(r"(?:^|[\s;&|/(])ui-rules((?:\s+[a-z-]+)+)")
+STATUS = re.compile(r"status|badge", re.I)
+QUOTED = re.compile(r"""["']([^"'\s]+\.\w+)["']""")
+
+def is_ui(f): return bool(not SKIP.search(f) and (WEB.search(f) or NATIVE.search(f)))
+
+def files_of_topics(): return {f[:-3] for f in os.listdir(os.path.expanduser("~/.claude/standards/ui"))}
+
+def written_by(cmd, cwd):
+    """UI files that a shell command writes."""
+    found = [(m.start(), m.group(1)) for m in REDIRECT.finditer(cmd)]
+    found += [(m.start(), w.strip("\"'")) for m in INPLACE.finditer(cmd) for w in m.group(0).split()]
+    if SCRIPT.search(cmd): found += [(m.start(), m.group(1)) for m in QUOTED.finditer(cmd) if "*" not in m.group(1)]
+    for at, f in found:
+        if not is_ui(f): continue
+        cds = re.findall(r"""(?:^|[\n;&(]\s*)cd\s+["']?([^\s"';&|)]+)""", cmd[:at])
+        full = os.path.normpath(os.path.join(cwd or "/", *cds, f))
+        if not full.startswith("/tmp/"): return full
+    return ""
+
+def demos_first(d):
+    bash, ti = d.get("tool_name") == "Bash", d.get("tool_input") or {}
+    f = written_by(str(ti.get("command") or ""), d.get("cwd")) if bash else str(ti.get("file_path") or "")
+    if d.get("tool_name") not in ("Write", "Edit", "Bash") or not f or not is_ui(f): return
+    p = os.path.expanduser("~/.claude/bin/ui-demos"); sys.dont_write_bytecode = True
+    spec = importlib.util.spec_from_loader("ui_demos", importlib.machinery.SourceFileLoader("ui_demos", p)); mod = importlib.util.module_from_spec(spec); spec.loader.exec_module(mod)
+    why = mod.refusal(d, f, bash)
+    if why: print(json.dumps({"hookSpecificOutput": {"hookEventName": "PreToolUse", "permissionDecision": "deny", "permissionDecisionReason": why}}))
+
+def main(d):
+    """True when it refused something."""
+    key = re.sub(r"[^A-Za-z0-9-]", "", f"{d.get('session_id') or 'unknown'}" + (f"-{d['agent_id']}" if d.get("agent_id") else ""))
+    path = f"{DIR}/{key}.json"
+    try: st = json.load(open(path))
+    except Exception: st = {"loaded": False, "refused": 0}
+    def save():
+        os.makedirs(DIR, exist_ok=True)
+        json.dump(st, open(path, "w"))
+        for f in os.listdir(DIR):
+            if time.time() - os.path.getmtime(f"{DIR}/{f}") > 14 * 86400: os.remove(f"{DIR}/{f}")
+    ti = d.get("tool_input") or {}
+    if d.get("tool_name") == "Skill":
+        if str(ti.get("skill", "")).split(":")[-1] == "ui-craft": st["loaded"] = True; save()
+        return
+    bash = d.get("tool_name") == "Bash"
+    if bash:
+        files = {f[:-3] for f in os.listdir(os.path.expanduser("~/.claude/standards/ui"))}
+        new = {t for m in TOPICS.finditer(str(ti.get("command") or "")) for t in m.group(1).split() if t in files}
+        if new - set(st.get("topics", [])): st["topics"] = sorted(new | set(st.get("topics", []))); save()
+    text = str(ti.get("command") or "") if bash else str(ti.get("new_string") or ti.get("content") or "")
+    tags = st["loaded"] and st.get("topics") and "status" in files_of_topics() and "status" not in st["topics"] and not st.get("status_told") and STATUS.search(text)
+    if ((st["loaded"] and st.get("topics")) or st["refused"] >= 2) and not tags: return
+    f = written_by(str(ti.get("command") or ""), d.get("cwd")) if bash else str(ti.get("file_path") or "")
+    if not f or not is_ui(f): return
+    if tags:
+        st["status_told"] = True; save()
+        print(json.dumps({"hookSpecificOutput": {"hookEventName": "PreToolUse", "permissionDecision": "deny", "permissionDecisionReason":
+            f"User rule: {os.path.basename(f)} seems to show a status. Every status must be a tag from ~/.claude/standards/ui/status.md. "
+            "Run ~/.claude/bin/ui-rules status, follow it, then repeat this edit. No visible status in it (an HTTP or loading status)? Just repeat the edit."}}))
+        return True
+    st["refused"] += 1; save()
+    print(json.dumps({"hookSpecificOutput": {"hookEventName": "PreToolUse", "permissionDecision": "deny", "permissionDecisionReason":
+        f"User rule: {os.path.basename(f)} is a UI file, so load the rules first, then repeat this {'command' if bash else 'edit'}. "
+        + ("" if st["loaded"] else "- Skill tool: ui-craft, and read the 1 guide that fits (none if nothing fits). ")
+        + ("" if st.get("topics") else "- Read ~/.claude/standards/unslop-ui.md, then run ~/.claude/bin/ui-rules with every topic of its table that fits, for example: ui-rules look forms. ")
+        + "- New screen or redesign: also load frontend-design:frontend-design. "
+        "Don't make the edit another way to skip this."}}))
+    return True
+
+try:
+    data = json.load(sys.stdin)
+    main(data) or demos_first(data)
+except Exception: pass

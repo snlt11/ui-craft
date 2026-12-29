@@ -1,0 +1,17 @@
+#!/usr/bin/env python3
+# Prints the user's UI rules by topic: ui-rules look sizes phone forms | ui-rules list | ui-rules check
+# Main file: ~/.claude/standards/unslop-ui.md (its table says which topic fits). ui-skill-hook sees this command and then allows UI edits.
+import os, re, sys
+STD = os.path.expanduser("~/.claude/standards"); UI = f"{STD}/ui"
+have = sorted(f[:-3] for f in os.listdir(UI) if f.endswith(".md"))
+args = sys.argv[1:]
+if args == ["check"]:
+    table = re.findall(r"\| `([a-z-]+)` \|$", open(f"{STD}/unslop-ui.md").read(), re.M)
+    bad = [f"not in the table of the main file: {t}" for t in have if t not in table] + [f"in the table, but no file: {t}" for t in table if t not in have]
+    bad += [f"too long ({n} lines), split it: {t}" for t in have if (n := sum(1 for _ in open(f"{UI}/{t}.md"))) > 70]
+    print("\n".join(bad) or f"OK: {len(have)} topic files, all in the main table"); sys.exit(bool(bad))
+wrong = [a for a in args if a not in have]
+if not args or args == ["list"] or wrong:
+    if wrong and args != ["list"]: print("Unknown topic:", ", ".join(wrong))
+    print("Topics:", " ".join(have)); sys.exit(bool(wrong) and args != ["list"])
+for t in dict.fromkeys(args): print(open(f"{UI}/{t}.md").read())

@@ -1,0 +1,46 @@
+#!/usr/bin/env node
+// Finds small inconsistencies in a page, in every state. Run: ui-consistent <url|file.html> ["state: click #a; fill #b=TEXT; press Enter; wait 500" ...]
+// Reports: things that move between states, nearly equal edges / gaps / heights / sizes (1 to 3 px apart), boxes wider than their neighbours, the same words in two looks, cut or overflowing text.
+const { chromium } = (() => { // Playwright of this project, or the one that npx keeps; it must have its browser
+  const fs = require('fs'), p = require('path'), n = p.join(require('os').homedir(), '.npm/_npx'), dirs = [process.cwd(), ...(fs.existsSync(n) ? fs.readdirSync(n).map((d) => p.join(n, d)) : [])];
+  for (const d of dirs) for (const m of ['playwright-core', 'playwright', '@playwright/test']) try { const w = require('module').createRequire(p.join(d, 'x.js'))(m); if (fs.existsSync(w.chromium.executablePath())) return w; } catch { /* next one */ }
+  console.log('Playwright with Chromium not found. Run once: npx -y playwright install chromium'); process.exit(3);
+})();
+const path = require('path'), [, , target, ...given] = process.argv;
+if (!target) { console.log('usage: ui-consistent <url|file.html> ["name: click #a; fill #b=TEXT; press Enter; wait 500" ...]'); process.exit(2); }
+const url = /^https?:/.test(target) ? target : 'file://' + path.resolve(target), states = [['start', ''], ...given.map((s) => { const i = s.indexOf(':'); return [s.slice(0, i).trim(), s.slice(i + 1)]; })];
+const act = async (p, steps) => { for (const s of steps.split(';').map((x) => x.trim()).filter(Boolean)) { const [v, ...r] = s.split(' '), a = r.join(' '); if (v === 'click') await p.click(a); else if (v === 'fill') { const i = a.lastIndexOf('='); await p.fill(a.slice(0, i), a.slice(i + 1)); } else if (v === 'press') await p.keyboard.press(a); else if (v === 'wait') await p.waitForTimeout(+a); else throw Error('unknown step: ' + s); } await p.waitForTimeout(350); };
+const read = () => {
+  const out = { text: [], box: [], over: document.documentElement.scrollWidth - innerWidth }, seen = (e) => { const s = getComputedStyle(e), r = e.getBoundingClientRect(); return r.width > 2 && r.height > 2 && s.visibility === 'visible' && +s.opacity > .05 && !(s.clipPath !== 'none' && r.width < 3); };
+  const name = (e) => e.id ? '#' + e.id : e.tagName.toLowerCase() + (e.className && typeof e.className === 'string' ? '.' + e.className.trim().split(/\s+/)[0] : '') + ':' + ([...(e.parentElement?.children ?? [])].indexOf(e) + 1);
+  for (const e of document.querySelectorAll('body *')) {
+    if (!seen(e) || e.closest('[aria-hidden=true],svg')) continue; const s = getComputedStyle(e), r = e.getBoundingClientRect(), field = /^(INPUT|TEXTAREA)$/.test(e.tagName);
+    const own = [...e.childNodes].filter((n) => n.nodeType === 3 && n.data.trim());
+    if (own.length || field) { const g = document.createRange(); let t = r; if (!field) { g.setStart(own[0], 0); g.setEnd(own.at(-1), own.at(-1).length); t = g.getBoundingClientRect(); } const left = field ? r.left + parseFloat(s.paddingLeft) + parseFloat(s.borderLeftWidth) : t.left;
+      out.text.push({ n: name(e), w: (field ? e.value || e.placeholder : e.textContent).trim().slice(0, 40), left: Math.round(left * 2) / 2, top: Math.round(r.top + scrollY), size: parseFloat(s.fontSize), look: [s.fontSize, s.fontWeight, s.letterSpacing].join(' '), cut: !field && e.scrollWidth > e.clientWidth + 1 && e.clientWidth > 0 && s.display !== 'inline' }); }
+    const fill = !/rgba?\(0, 0, 0, 0\)/.test(s.backgroundColor) || parseFloat(s.borderTopWidth) > 0; const ring = s.outlineStyle !== 'none' ? parseFloat(s.outlineWidth) + parseFloat(s.outlineOffset) : 0;
+    if (fill && r.width > 30 && r.height > 20 && e !== document.body) out.box.push({ n: name(e), left: Math.round((r.left - Math.max(0, ring)) * 2) / 2, right: Math.round((r.right + Math.max(0, ring)) * 2) / 2, top: Math.round(r.top + scrollY), bottom: Math.round(r.bottom + scrollY), h: Math.round(r.height), rad: s.borderTopLeftRadius });
+  } return out;
+};
+const near = (list, max = 3) => { const v = [...new Set(list)].sort((a, b) => a - b), bad = []; v.forEach((x, i) => { const d = v[i + 1] - x; if (d > .5 && d <= max) bad.push([x, v[i + 1]]); }); return bad; };
+(async () => {
+  const b = await chromium.launch(), found = new Map(); const add = (w, s, t) => { const k = t.replace(/-?\d+(\.\d+)?(?= |$|px)/g, '#') + s; if (!found.has(k)) found.set(k, { t, s, w: new Set() }); found.get(k).w.add(w); };
+  for (const w of [320, 390, 1280]) {
+    let first = null; const looks = new Map();
+    for (const [name, steps] of states) {
+      const p = await b.newPage({ viewport: { width: w, height: 800 }, reducedMotion: 'reduce' }); await p.goto(url); await p.waitForTimeout(250); await act(p, steps); const d = await p.evaluate(read); await p.close();
+      if (d.over > 0) add(w, name, `page scrolls sideways by ${d.over}px`); d.text.filter((t) => t.cut).forEach((t) => add(w, name, `text is cut: "${t.w}"`));
+      const who = (l) => d.text.filter((t) => t.left === l).map((t) => `"${t.w.slice(0, 18)}"`).slice(0, 2).join(', ');
+      near(d.text.map((t) => t.left)).forEach(([a, c]) => add(w, name, `words start nearly on one line: ${a} ${who(a)} / ${c} ${who(c)}`));
+      for (const k of ['left', 'right']) { const n = near(d.box.map((x) => x[k]), 6); n.forEach(([a, c]) => add(w, name, `boxes end nearly together (${k}): ${a} ${d.box.find((x) => x[k] === a).n} / ${c} ${d.box.find((x) => x[k] === c).n}`)); }
+      near(d.box.map((x) => x.h)).forEach(([a, c]) => add(w, name, `heights nearly equal: ${a} / ${c}`)); near(d.text.map((t) => t.size), 4).filter(([a, c]) => c - a <= (a < 20 ? 1 : 4)).forEach(([a, c]) => add(w, name, `text sizes nearly equal: ${a} / ${c}`));
+      const stack = d.box.filter((x, i, l) => !l.some((y) => y !== x && y.top <= x.top && y.bottom >= x.bottom && y.left <= x.left && y.right >= x.right)).sort((x, y) => x.top - y.top), gaps = stack.slice(1).map((x, i) => x.top - stack[i].bottom).filter((g) => g > 0 && g < 60);
+      near(gaps).forEach(([a, c]) => add(w, name, `gaps nearly equal: ${a} / ${c}`)); if (new Set(gaps).size > 3) add(w, name, `too many different gaps between boxes: ${[...new Set(gaps)].join(', ')}`);
+      const rads = [...new Set(stack.map((x) => x.rad))]; if (rads.length > 2) add(w, name, `${rads.length} corner sizes in one column: ${rads.join(', ')}`);
+      d.text.forEach((t) => { const key = t.w.toLowerCase(); if (key.length > 3 && looks.has(key) && looks.get(key) !== t.look) add(w, name, `the same words in two looks: "${t.w}" (${looks.get(key)} / ${t.look})`); looks.set(key, t.look); });
+      if (first) for (const x of d.box) { const y = first.box.find((q) => q.n !== x.n && Math.abs(q.top - x.top) < 4 && Math.abs(q.left - x.left) < 6 && Math.abs(q.right - x.right) < 6); const word = (o, q) => o.text.find((t) => t.top >= q.top - 2 && t.top < q.bottom && t.left >= q.left); if (y) { const m = word(first, y), n = word(d, x); if (m && n && Math.abs(m.left - n.left) > .5) add(w, name, `one place, other alignment: "${m.w}" starts at ${m.left}, then "${n.w}" at ${n.left}`); } }
+      if (!first) first = d; else for (const t of first.text) { const now = d.text.find((x) => x.n === t.n && x.w === t.w); if (now && (now.left !== t.left)) add(w, name, `moves sideways: "${t.w}" ${t.left} to ${now.left}`); if (now && first.text[0].n === t.n && now.top !== t.top) add(w, name, `the page jumps: "${t.w}" ${t.top} to ${now.top}`); }
+    }
+  }
+  await b.close(); const l = [...found.values()].map((f) => `${f.t}  [${f.s}; ${[...f.w].join(', ')} wide]`); console.log(l.length ? `${l.length} to look at:\n` + l.map((x) => ' - ' + x).join('\n') : `OK: ${states.length} states, 3 widths, nothing found`); process.exit(l.length ? 1 : 0);
+})().catch((e) => { console.log('ERR', e.message.slice(0, 300)); process.exit(3); });

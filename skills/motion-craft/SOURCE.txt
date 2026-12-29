@@ -1,0 +1,5 @@
+Own words and own code, written 2026-12-28. Nothing was installed.
+Ideas studied (all MIT): emilkowalski/skills (gestures, apple-design, animate-expo), mblode/agent-skills (ui-animation),
+ibelick/skills (fixing-motion-performance). Main points only: iart-ai/web-animation-skills, iart-ai/motion-design-skills,
+LottieFiles/motion-design-skill, wshobson/agents (interaction-design). Also looked at: vercel-labs/agent-skills (react-view-transitions).
+Left out on purpose: bounce after a swipe, movement in the background, click sounds, GSAP, scroll shows, advertising videos.

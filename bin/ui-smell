@@ -1,0 +1,40 @@
+#!/usr/bin/env python3
+# Searches UI code for typical "AI look" and careless spots (user rules in standards/unslop-ui.md). Only a hint: look at each hit on the screen before changing it. Changes nothing.
+#   ui-smell <folder|file> [--all]     default: counts and the first 3 places of each kind; --all: every place
+# The idea of searching for these words comes from una's unslop-ui gist (2026-12-29); own patterns and code.
+import os, re, sys
+EXT = ('.tsx', '.jsx', '.vue', '.svelte', '.html', '.css', '.scss', '.blade.php', '.ts', '.js')
+SKIP = re.compile(r'/(node_modules|vendor|dist|build|coverage|\.next|\.git|\.claude|\.worktrees|public/build|storage|__tests__|tests?|e2e)/|\.(test|spec|stories|min|d)\.[a-z]+$')
+CODE = re.compile(r'\.(ts|js)$')
+P = [ # name, pattern, what to do, also in plain .ts/.js
+ ('coloured bar at the left edge', r'border-left(-width)?:\s*[2-9]px|border-inline-start:\s*[2-9]px|\bborder-(l|s)-(2|4|8)\b|borderLeftWidth:\s*[2-9]', 'drop it, unless it is a real key (calendar)', 0),
+ ('gradient, glow', r'(linear|radial|conic)-gradient\(|\bbg-(gradient|linear|radial)-|\bbg-clip-text\b|\bblur-(2|3)xl\b|<LinearGradient', 'one flat colour; a mask that shows "more to scroll" is fine', 0),
+ ('capitals, spaced letters', r'text-transform:\s*uppercase|textTransform:\s*[\'"]uppercase|\buppercase\b(?=[^;{}]*["\'`])|\btracking-(wide|wider|widest)\b', 'normal letters', 0),
+ ('arrow or sign as an icon', r'>[^<{]*[→➜✓✔✕✖★✨🚀🎉🔥][^<{]*<|["\'][^"\']*[→✨🚀🎉🔥][^"\']*["\']', 'an icon of the app, or nothing', 0),
+ ('empty button word', r'>\s*(Submit|OK|Ok|Confirm)\s*<|(label|title|text|confirmText|okText)\s*[:=]\s*[{"\']+(Submit|OK|Confirm)["\']', 'verb and thing: "Send invite"', 0),
+ ('empty message', r'Oops|[Ss]omething went wrong|[Ss]uccessfully|An error occurred', 'say what happened, or nothing when I can see it', 1),
+ ('big word', r'\b([Ss]eamless(ly)?|[Ee]ffortless(ly)?|[Ee]levate your|[Ss]upercharge|[Cc]utting-edge|[Uu]nlock (the|your))\b', 'say what it does', 1),
+ ('bigger and bigger z-index', r'z-index:\s*\d{4,}|zIndex:\s*\d{4,}|\bz-\[\d{4,}\]', 'take the trap off the parent, or a portal', 1),
+ ('everything animated', r'transition:\s*all\b|\btransition-all\b', 'name what moves', 0),
+ ('raw browser control', r'<select[\s>]|type=["\'](date|file|checkbox)["\']', "the project's own component", 0),
+ ('full-screen height that jumps on a phone', r'\b(min-)?h-screen\b|:\s*100vh\b', '100dvh', 0),
+ ('lorem ipsum', r'[Ll]orem ipsum', 'realistic words', 1)]
+args = [a for a in sys.argv[1:] if not a.startswith('--')]; every = '--all' in sys.argv
+if len(args) != 1 or not os.path.exists(args[0]): print('usage: ui-smell <folder|file> [--all]'); sys.exit(2)
+root = os.path.abspath(args[0]); files = [root] if os.path.isfile(root) else [os.path.join(d, f) for d, _, fs in os.walk(root) for f in fs if f.endswith(EXT) and not SKIP.search(os.path.join(d, f)[len(root):])]
+rx = [(n, re.compile(p), t, c) for n, p, t, c in P]; hits = {n: [] for n, *_ in rx}; sizes = {}
+for f in files:
+    try: lines = open(f, encoding='utf8', errors='ignore').read().split('\n')
+    except OSError: continue
+    plain = bool(CODE.search(f)) and not f.endswith('.d.ts')
+    for i, l in enumerate(lines, 1):
+        if len(l) > 2000 or re.match(r'\s*(//|\*|/\*|\{/\*|import )', l): continue
+        for n, p, _, c in rx:
+            if (c or not plain) and p.search(l): hits[n].append(f'{os.path.relpath(f, root) if f != root else os.path.basename(f)}:{i}')
+        for m in re.finditer(r'font-size:\s*([\d.]+(?:px|rem))|\btext-(xs|sm|base|lg|xl|[2-9]xl)\b|\btext-\[([\d.]+(?:px|rem))\]|fontSize:\s*([\d.]+)', l): k = next(g for g in m.groups() if g); sizes[k] = sizes.get(k, 0) + 1
+print(f'{len(files)} files')
+for n, _, t, _ in rx:
+    h = hits[n]
+    if h: print(f'{len(h):5}  {n}: {t}\n       ' + '\n       '.join(h if every else h[:3]) + ('' if every or len(h) <= 3 else f'\n       and {len(h) - 3} more'))
+clean = [n for n, *_ in rx if not hits[n]]; print('clean:', ', '.join(clean) or 'none')
+if len(sizes) > 6: print(f'{len(sizes)} text sizes in use: ' + ', '.join(f'{k} ({v})' for k, v in sorted(sizes.items(), key=lambda x: -x[1])[:14]))

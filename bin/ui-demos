@@ -1,0 +1,75 @@
+#!/usr/bin/env python3
+# "Demos first": a new screen or a big redesign goes into a project only after the user chose one of at least 3 HTML demos.
+#   ui-demos chosen <ui-demos/<project>/design/<screen>> <letter>   after the user's answer: checks the files, then opens the project for this session (8 hours)
+#   ui-demos skip <project> "<why>"                               only for the exceptions in `ui-rules suggest` (user said "just build it", design given, repair); tell the user
+#   ui-demos state
+# bin/ui-skill-hook calls refusal() before a UI file is written. Small edits, styles, tests and files without a real layout pass. Text files only, no network.
+import json, os, re, sys, time
+STATE, HOURS = os.path.expanduser("~/.claude/state/ui-demos"), 8
+NAME = re.compile(r"^([a-z])-[a-z0-9]+(-[a-z0-9]+)*\.html$")
+STYLE = re.compile(r"\.(css|scss|sass|less)$|/(mails?|emails?|pdf)/", re.I); MARKUP = re.compile(r"</[A-Za-z]|/>"); NATIVE = re.compile(r"\.(dart|swift|kt|xml|xib|storyboard)$", re.I)
+
+def store(sid): return f"{STATE}/{re.sub(r'[^A-Za-z0-9-]', '', sid or 'unknown')}.json"
+def load(sid):
+    try: return json.load(open(store(sid)))
+    except Exception: return {}
+
+def project(f):
+    """Name of the git project a file belongs to (a worktree counts as its main project), or ''."""
+    d = os.path.dirname(os.path.abspath(f))
+    if d.startswith((os.path.expanduser("~/.claude"), "/tmp/")): return ""
+    while d != "/":
+        g = os.path.join(d, ".git")
+        if os.path.isfile(g):
+            m = re.search(r"gitdir:\s*(.+)/\.git/worktrees/", open(g).read())
+            return os.path.basename(m[1] if m else d)
+        if os.path.isdir(g): return os.path.basename(d)
+        d = os.path.dirname(d)
+    return ""
+
+def problems(folder, letter):
+    """What is wrong with the demos in this folder; [] = fine."""
+    if not os.path.isdir(folder): return [f"no folder {folder}"]
+    html = sorted(f for f in os.listdir(folder) if f.endswith(".html")); good = {NAME.match(f)[1]: f for f in html if NAME.match(f)}
+    out = [f"{f}: name it by its idea, for example a-one-page.html" for f in html if not NAME.match(f)]
+    if len(good) < 3: out.append(f"{len(good)} demos, at least 3 are needed")
+    text = {f: open(os.path.join(folder, f), encoding="utf8", errors="ignore").read() for f in good.values()}
+    out += [f"{f}: almost empty" for f, t in text.items() if len(t) < 1500]
+    if len({re.sub(r"\s+|#[0-9a-fA-F]{3,8}|<title>.*?</title>", "", t) for t in text.values()}) < len(text): out.append("two demos are the same design (only colours or title differ)")
+    if letter not in good: out.append(f"no demo with the letter {letter}")
+    return out
+
+def refusal(d, f, bash):
+    """Text of the refusal, or '' when the edit may go on. f = the UI file that will be written."""
+    name = project(f)
+    if not name or STYLE.search(f): return ""
+    ti = d.get("tool_input") or {}; text = str(ti.get("command") or "") if bash else str(ti.get("content") or ti.get("new_string") or ""); lines = [l.strip() for l in text.split("\n") if l.strip()]
+    if not NATIVE.search(f) and len(MARKUP.findall(text)) < 3: return ""
+    if not os.path.exists(f): big = len(lines) >= (25 if NATIVE.search(f) else 15)
+    elif bash: big = False
+    else: old = {l.strip() for l in open(f, encoding="utf8", errors="ignore")}; big = sum(l not in old for l in lines) >= 60
+    if not big: return ""
+    ok = load(d.get("session_id")).get(name)
+    if ok and time.time() - ok["at"] < HOURS * 3600: return ""
+    who = "You are a team agent: stop here and report to the main session that the demos are missing. " if d.get("agent_id") else ""
+    return (f"User rule, demos first: {os.path.basename(f)} is a new screen or a big change in {name}, and the user has not chosen a design yet. {who}"
+        f"Make at least 3 different demos in ~/ui-demos/{name}/design/<screen>/ (a-one-page.html, b-steps.html, c-split-view.html; rules: ~/.claude/bin/ui-rules suggest), show the paths and your recommendation, "
+        "and wait for the letter. Then: ~/.claude/bin/ui-demos chosen <that folder> <letter>. Already chosen in this chat, a design given by the user, \"just build it\", or only a repair or moved code: "
+        f"~/.claude/bin/ui-demos skip {name} \"<why>\", and tell the user in one line. Don't write the file another way.")
+
+def main(a):
+    sid = os.environ.get("CLAUDE_CODE_SESSION_ID"); st = load(sid)
+    if a[:1] == ["state"]: print(json.dumps(st, indent=1) if st else "nothing chosen in this session"); return 0
+    if len(a) == 3 and a[0] == "chosen":
+        folder, letter = os.path.abspath(os.path.expanduser(a[1])), a[2].lower(); m = re.search(r"/ui-demos/([^/]+)/design/[^/]+$", folder)
+        bad = problems(folder, letter) if m else ["the folder must be ~/ui-demos/<project>/design/<screen>"]
+        if bad: print("NOT opened:\n- " + "\n- ".join(bad)); return 1
+        name, entry = m[1], {"at": time.time(), "demo": folder, "letter": letter}
+    elif len(a) == 3 and a[0] == "skip" and len(a[2].split()) >= 2: name, entry = a[1], {"at": time.time(), "skip": a[2]}
+    else: print('usage: ui-demos chosen <ui-demos/<project>/design/<screen>> <letter> | skip <project> "<why, 2 words or more>" | state'); return 2
+    os.makedirs(STATE, exist_ok=True); st[name] = entry; json.dump(st, open(store(sid), "w"))
+    for f in os.listdir(STATE):
+        if time.time() - os.path.getmtime(f"{STATE}/{f}") > 14 * 86400: os.remove(f"{STATE}/{f}")
+    print(f"open: {name} ({entry.get('letter') or 'without demos: ' + entry['skip']}), for this session, {HOURS} hours"); return 0
+
+if __name__ == "__main__": sys.exit(main(sys.argv[1:]))

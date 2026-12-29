@@ -1,0 +1,12 @@
+__pycache__/
+*.pyc
+node_modules/
+.env
+.env.*
+*.pem
+*.key
+*.log
+.DS_Store
+# Claude's own synced skills come back when you log in
+skills/synced/
+skills/.trash/
