@@ -17,6 +17,10 @@
 - **When reality follows later, both are shown:** what I set and what is done so far ("Print 40 labels", "12 of 40 printed"), so nobody presses again.
 - **The most used button is the easiest to reach:** at the bottom in thumb reach on a phone, always in the same place, never beside a
   dangerous one.
+- **The button says what comes next,** and the next screen keeps the promise: "Choose a photo" opens the files, "Create an account" the form. "Get started" and "Continue" alone make me guess. An export names
+  what I get: "Excel, 214 rows", "PDF for printing", not only an arrow down.
+- **The keyboard's place is always visible:** a ring of 2 to 3px with a gap of 2px around the button or field, contrast at least 3, only for keyboard use (`:focus-visible`), not cut off by a scrolling box. Never
+  `outline: none` without another sign. Check: go through the page with Tab and back; I always know what Enter will do.
 - **I never lose my place:** after saving, going back or a jump, the page is where I left it and the new or changed row is lit up for a moment.
 - **A fast double tap does the action once.** When a row or dialog goes away, keyboard focus moves to the next sensible control.
 

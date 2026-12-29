@@ -24,6 +24,10 @@
 - **Each filter choice shows how many rows it gives ("faceted filter"):** "Ceramics 3", and the numbers change with the other filters. A choice with 0 is pale and can't be
   ticked, so I never land on an empty list. On a computer these may stand beside the table when a list is filtered all day.
 - **The number of results shows the whole too:** "21 of 159 invoices", at the end of the filter line.
+- **Search shows why a row was found:** the words I typed are marked in each row (light background, dark text), and the part that matched is the easiest to read. Found by something I can't see (a phone
+  number, a barcode)? Then that part appears in the row.
+- **Nothing found is not a dead end:** it repeats what I typed, says where it looked, and offers one next step: "No 'cofee' in 214 products", "Search all stores" or 'Add "cofee"'. "Still loading" and
+  "No connection" are other sentences with other buttons, never the same "No results".
 - **A control shows its present value:** "Nov 11 – 17", "Sort: Deadline", not only "Date" and "Sort".
 - **Rows I tick change the heading line,** they don't add a new bar: "2 selected" stands where the title was, with the actions at its end. The list does not move.
 

@@ -3,6 +3,9 @@
 ## The page
 
 - **Under the first sentence stands the real thing:** the real product, shop or screen with real content, not a drawing, a glowing shape or a row of logos. One main button.
+- **Hide the logo and the name: is it still clear what they sell?** Put a competitor from another business into the first sentence; when it still fits, it says nothing. "Fresh bread, baked here, from 6 am", not "Quality you
+  can trust".
+- **Trying beats telling:** when it can be shown, the visitor does the first step on the page itself (search the menu, choose a date, count a price) with real or sample data, and it says "no account needed" only if true.
 - **Not the sequence every AI makes:** centred title, two buttons, logo strip, three equal boxes with icons, invented quotes, prices, questions. Each section must answer a question a
   visitor of this shop really has. Can't say which one: leave the section out.
 - **Three boxes only with three real facts,** each with a picture or number that no other company could copy. Never an icon, two words and a filler line.
