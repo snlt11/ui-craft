@@ -11,13 +11,15 @@ seal, and the word in the dark shade of the same colour. No dot, no plain word, 
 - **One word for one meaning:** not "Released", "Ready", "Submitted" and "Completed" for the same thing, and never the same word in two colours.
 - **Only states that really exist** in the app. Something without a row here takes the nearest meaning; never a new colour of my own.
 - **Size in a list:** tag 34 high, icon 22, word 15 half-bold, 7 left, 7 between, 13 right. All tags start on one line with the heading "Status". Never two lines.
+- **Yellow stays yellow (my choice, 2026-12-29):** a clear yellow with a nearly black word and seal. Never a brown word on cream: beside clean blue and red it looks muddy, like old paper. Yellow = waits for a
+  decision, violet = planned; I like both, each keeps its own meaning.
 - **Dark mode has its own pair** (dark background, light word), not the light one made paler.
 - **Nothing moves** in a list, also not "in progress". One tag on the page of one thing may turn while something really runs.
 
 | Meaning | Example | Light: back, word | Dark: back, word | Seal | Sign |
 |---|---|---|---|---|---|
 | draft | Draft | `#ffffff` `#646464` | `#191919` `#acacac` | `#747474` empty | pen |
-| asked | In approval | `#fef3d4` `#9c5700` | `#291b07` `#fcc414` | `#e09800` empty | arrow |
+| asked | To check, In approval | `#fff2a8` `#3d3200` | `#2e2900` `#ffe14a` | the word's colour, empty | arrow |
 | back | Changes asked | `#fee8f0` `#c81c60` | `#37172e` `#fc7cc8` | `#e83c80` empty | back |
 | yes | Approved | `#e5f3fe` `#0c68b0` | `#0a2743` `#68b4fc` | `#0c94fc` full | tick |
 | planned | Ordered | `#f3effe` `#6c24d8` | `#2a1f46` `#b4a0fc` | `#6c54d0` empty | clock |

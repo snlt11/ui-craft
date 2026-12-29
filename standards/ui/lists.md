@@ -33,6 +33,8 @@
 
 ## Rows
 
+- **A row is never coloured because of its status:** four rows in orange, blue and green hide the names and amounts. The status tag says it, the row stays white. Row colour is only for "chosen", "under the mouse" and
+  "just changed".
 - **A long table may be grouped** by status or day: a light grey row with name and count, can fold. Then the rows don't repeat that value.
 - **Many boxes of one kind side by side become one table with thin lines.** Their small facts (progress, "12/30") go into the heading line, and
   tabs repeated in every box become one "Info" menu.

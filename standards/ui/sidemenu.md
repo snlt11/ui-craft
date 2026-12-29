@@ -18,5 +18,9 @@
 - **The shop's name in the menu and the page's top bar stand on one centre line** (measured), and the menu's top row is as high as the bar.
 - **A group heading carries its own action** at the right end: a plus adds to this group ("Stores +"). Not one general plus for everything.
 - **Entries that are things, not pages, show their state at the right:** "Branch 2, offline", "Monthly report, paused". What is switched off is paler, but still readable.
+- **Two menus side by side (a thin strip of icons, then the entries) only when the app has 3 or more separate areas** with their own pages (shop, accounting, staff). The strip shows the area, the second menu its
+  pages, and each icon shows its name on hover and by keyboard. Everything else: one menu with groups.
+- **A news card at the bottom ("New: photo import"): one at most,** two short lines, one link and "Dismiss"; dismissed means gone for good, for this person. Only for something they can use now, never an offer to
+  pay in a shop's daily work, never in a till. The menu entries never lose their place because of it.
 - **Sizes:** 250 to 272 wide, 12 inner edge, 12 between top, button and list, 16 between groups. The page begins 32 beside the menu, 24 between its title and the first
   block, 16 between blocks. The project's own sizes win.

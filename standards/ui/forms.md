@@ -14,6 +14,9 @@
   becomes "20,000". People mean different things with "next Friday", so I can see it and correct it before I save. Not understood: it says so, never a silent guess.
 - **Search or create in one field:** I type a name; if it exists I pick it, if not, the last line says 'Create "Brand designer"' and Enter does it, without leaving the form. For
   a category, a supplier, a unit. Similar names stand above it, so a typing mistake does not become a second "Beverages".
+- **A long list to choose from (country, bank, category, supplier) starts with the 2 to 4 likely ones,** then a thin line, then all from A to Z, where they stand again. Likely = what I or this shop used last, or what
+  the device already tells (its language and time zone). The most likely one is already chosen. Never ask for my location only for this. The search field is on top with the cursor in it and finds the name, my own
+  language and the code ("95"). Under about 8 entries: no such part. A pasted number with +95 changes the country by itself.
 - **A date range** has ready choices first (Today, Yesterday, Last 7 days, This month), then the calendar. Under it stands the exact result with its
   length: "Dec 3 – 9, 2026, 7 days". A ready choice works at once, an own range after the second day. Today is marked. The calendar keeps
   its height in every month (space for 6 weeks). On a phone one month, on a computer two. Details for all date and time input: guide `date-craft` (through `ui-craft`).

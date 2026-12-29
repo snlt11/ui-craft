@@ -42,8 +42,18 @@
 - **A photo is a real photo:** the customer's own or one with a free licence (note the source), never a drawn or gradient landscape.
   Without one, the project's empty state. In a group the subject has the same size and height in every picture: products centred with the
   same margin, logos equally heavy, eyes on one line.
+- **Drawn pictures have one style in the whole app or website:** flat, thin lines, dots like in print, grain, pixels, height lines. Choose by the feeling of the business (flat = calm, lines = exact, dots or grain = warm
+  and handmade), say it in one word, and make every picture, also its shadow, that way, in one colour of the project. Never two styles. Such a texture belongs only into pictures on a website, a poster or an empty
+  page: never behind words, on buttons, cards, tables or at a till.
+- **A receipt printer knows only black and white:** a logo or photo is turned into fine dots before printing ("dithering"), or into a plain black version. Grey and thin lines get lost. Check on real paper.
 - **About 3 text sizes per card or panel.** Importance comes from weight, not one more size. Near sizes (26, 30, 34) look like a mistake.
   **One strong thing per block:** bold is for its title or its number, the rest is normal weight. If everything is bold, nothing is.
+- **A label is quieter than its value:** small and grey beside or above a dark value, no colon. It goes away when the value explains itself ("On time", "3 Jan 2027", a phone number), and stays when it doesn't
+  ("4", "21": platform or seat?).
+- **A full, noisy card is cleaned in this order,** and I look again after each step: 1. all colour out, only dark, grey and white; 2. the one thing people open this card for becomes clearly the biggest (2 to 3 times
+  the next size: the open amount, the time of a booking); 3. labels grey or gone; 4. near text sizes joined to 3; 5. small gaps inside a group, large ones between groups; 6. one filled button, one outlined, the
+  rest plain; 7. only then colour comes back, where it means something. A thing that still shouts after step 2 needs a smaller size, not a colour for the others.
+  **A new page is built in the same order:** first only grey with real content, until every edge and gap is right, colour last. A page that is not clear in grey does not get clear with colour.
 - **Nothing covers text or numbers.** A number stays with its unit ("33,600 USD") and never breaks inside: make it smaller first. An icon
   gives way before a word beside it is cut. A heading or short text never leaves one word alone on the last line. A long
   email or code breaks inside its box and never pushes a button off the screen.

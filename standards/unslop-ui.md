@@ -22,7 +22,9 @@ refuses UI edits until this is done. The task grows (a sheet is added)? Load the
 | a phone, a tablet, a mobile app, the bottom bar, a till | `phone` |
 | a public website: footer, landing page, company page | `website` |
 | the side menu of an admin or computer app | `sidemenu` |
+| a new admin or office app: the whole frame, greys, page of one customer | `admin` |
 | dashboard, number cards, charts, calendar, plan by days | `dashboard` |
+| files, documents, a PDF or Excel shown in the app | `files` |
 | list, table, filters, search, tags, selecting rows, scrolling | `lists` |
 | anything with a status: draft, ordered, paid, late, failed | `status` |
 | form, field, search field, date input | `forms` |

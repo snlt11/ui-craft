@@ -13,6 +13,11 @@
   good ones are not lost because of the bad ones. The same for an import from Excel.
 - **What the app read by itself shows where it comes from:** the photo or file stands beside the values ("From photo, Dec 3", "Open"), so I can compare
   before I save.
+- **The result grows in front of me:** for a wait over about 3 seconds that makes something (an invoice read from a photo, a report, a label sheet), the empty form of the result stands there from the start
+  and its real parts fill in one after another: supplier, date, then line by line, the total last. At the end nothing is swapped, the same thing is simply complete and its button works ("Check invoice").
+  **Only real steps:** a part appears when it is really ready. A film that always plays the same is a spinner in better clothes, and it lies when the job hangs. No parts known? Then the honest steps or percent.
+  Not for a wait under a second and not at a till.
+- **I can always get out:** "Cancel" and the X stay usable during the whole wait, also while a file uploads. The window keeps its title and its size from step to step.
 - **While the app searches, it shows what it has so far,** and gets more exact: printers appear one by one, "120 of 500 products loaded".
   The button says what it waits for ("Looking for the printer"), gets its real words when it can be used, and there is always a way to stop.
 - **Nothing jumps while loading.** Keep the exact space for what is coming, none for optional things. A button keeps its size while it

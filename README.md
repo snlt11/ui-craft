@@ -37,7 +37,7 @@ Just ask for a screen. Or start it yourself:
 - `motion-craft` decides whether something should move at all, how long, and how it stops.
 - `ui-demos` makes the designs you choose from.
 
-**Rules** in `standards/`: one main file, `unslop-ui.md`, and 18 short topic files in `standards/ui/` (forms, lists, status, phone, dashboard, words and more).
+**Rules** in `standards/`: one main file, `unslop-ui.md`, and 20 short topic files in `standards/ui/` (forms, lists, status, phone, dashboard, words and more).
 
 **Tools** in `bin/`
 
